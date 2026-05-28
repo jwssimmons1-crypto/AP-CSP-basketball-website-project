@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtIQ — Elite Basketball Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,500;0,700;0,900;1,700&family=DM+Sans:wght@300;400;500;600&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ============================================================
+       ROOT VARIABLES — DARK THEME (default)
+    ============================================================ */
+    :root {
+      --bg-base:       #050a14;
+      --bg-layer1:     #0a1020;
+      --bg-layer2:     #0d1528;
+      --glass-bg:      rgba(13, 21, 40, 0.65);
+      --glass-border:  rgba(255, 107, 0, 0.18);
+      --glass-blur:    18px;
+      --accent:        #ff6b00;
+      --accent-glow:   rgba(255, 107, 0, 0.45);
+      --accent-soft:   rgba(255, 107, 0, 0.12);
+      --neon-blue:     #00c3ff;
+      --neon-blue-glow:rgba(0, 195, 255, 0.4);
+      --text-primary:  #f0f4ff;
+      --text-secondary:#8fa3c8;
+      --text-muted:    #4a5d7a;
+      --badge-locked:  #1a2340;
+      --badge-border:  #2a3550;
+      --card-hover:    rgba(255,107,0,0.06);
+      --shadow-deep:   0 24px 60px rgba(0,0,0,0.7);
+      --shadow-glow:   0 0 30px var(--accent-glow);
+      --radius-lg:     20px;
+      --radius-md:     12px;
+      --radius-sm:     8px;
+      --transition:    0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ============================================================
+       LIGHT THEME OVERRIDE
+    ============================================================ */
+    [data-theme="light"] {
+      --bg-base:       #f0f3fa;
+      --bg-layer1:     #e4e9f5;
+      --bg-layer2:     #dae0f0;
+      --glass-bg:      rgba(255, 255, 255, 0.72);
+      --glass-border:  rgba(255, 107, 0, 0.28);
+      --accent:        #e85500;
+      --accent-glow:   rgba(232, 85, 0, 0.35);
+      --accent-soft:   rgba(255, 107, 0, 0.10);
+      --neon-blue:     #0077cc;
+      --neon-blue-glow:rgba(0, 119, 204, 0.3);
+      --text-primary:  #0d1528;
+      --text-secondary:#3a4d6a;
+      --text-muted:    #7a8fa8;
+      --badge-locked:  #d8def0;
+      --badge-border:  #c0cce0;
+      --card-hover:    rgba(255,107,0,0.05);
+      --shadow-deep:   0 24px 60px rgba(0,0,0,0.15);
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background var(--transition), color var(--transition);
+    }
+    ::selection { background: var(--accent); color: #fff; }
+
+    /* ============================================================
+       BACKGROUND MESH / NOISE
+    ============================================================ */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -2;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(255,107,0,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,195,255,0.06) 0%, transparent 60%),
+        var(--bg-base);
+      pointer-events: none;
+      transition: background var(--transition);
+    }
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       PAGE ROUTER — show/hide sections
+    ============================================================ */
+    .page { display: none; animation: fadePageIn 0.45s ease forwards; }
+    .page.active { display: block; }
+    @keyframes fadePageIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       NAVIGATION
+    ============================================================ */
+    nav {
+      position: sticky; top: 0; z-index: 1000;
+      background: rgba(5, 10, 20, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    [data-theme="light"] nav { background: rgba(224,229,245,0.88); }
+
+    .nav-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem; font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      text-shadow: 0 0 20px var(--accent-glow);
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .nav-logo span { color: var(--text-primary); }
+
+    .nav-links { display: flex; align-items: center; gap: 0.25rem; }
+    .nav-link {
+      background: none; border: none; cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem; font-weight: 500;
+      color: var(--text-secondary);
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-sm);
+      transition: color var(--transition), background var(--transition);
+      letter-spacing: 0.02em;
+    }
+    .nav-link:hover, .nav-link.active-nav {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .nav-controls { display: flex; align-items: center; gap: 0.75rem; }
+
+    /* Theme toggle */
+    .theme-toggle {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 50px;
+      width: 56px; height: 28px;
+      cursor: pointer;
+      position: relative;
+      transition: all var(--transition);
+      display: flex; align-items: center; padding: 3px;
+    }
+    .theme-toggle::after {
+      content: '';
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      transition: transform var(--transition), background var(--transition);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    [data-theme="light"] .theme-toggle::after { transform: translateX(28px); }
+    .theme-label {
+      font-size: 0.75rem; color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* ============================================================
+       GLASSMORPHISM CARD
+    ============================================================ */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    }
+    .glass-card:hover { border-color: rgba(255,107,0,0.35); }
+
+    /* ============================================================
+       BUTTONS
+    ============================================================ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      border: none; cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600; letter-spacing: 0.04em;
+      border-radius: var(--radius-md);
+      transition: all var(--transition);
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.75rem 1.75rem;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--accent-glow), 0 0 0 3px rgba(255,107,0,0.2);
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 0.7rem 1.5rem;
+      font-size: 0.875rem;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn-sm { padding: 0.45rem 1rem; font-size: 0.8rem; }
+    .btn-workout {
+      background: linear-gradient(135deg, rgba(255,107,0,0.15), rgba(255,107,0,0.06));
+      border: 1px solid rgba(255,107,0,0.3);
+      color: var(--accent);
+      padding: 0.6rem 1.2rem;
+      font-size: 0.82rem;
+      border-radius: var(--radius-sm);
+      width: 100%;
+      justify-content: center;
+      margin-top: 0.75rem;
+    }
+    .btn-workout:hover {
+      background: linear-gradient(135deg, rgba(255,107,0,0.28), rgba(255,107,0,0.12));
+      box-shadow: 0 0 16px rgba(255,107,0,0.35);
+      transform: translateY(-1px);
+    }
+    .btn-log {
+      background: linear-gradient(135deg, var(--neon-blue), #0066cc);
+      color: #fff;
+      padding: 0.65rem 1.5rem;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 18px var(--neon-blue-glow);
+    }
+    .btn-log:hover { transform: translateY(-2px); box-shadow: 0 8px 26px var(--neon-blue-glow); }
+
+    /* ============================================================
+       SECTION HEADINGS
+    ============================================================ */
+    .section-eyebrow {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.25em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    .section-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.0;
+      color: var(--text-primary);
+    }
+    .section-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .section-body {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 640px;
+    }
+
+    /* ============================================================
+       ===== PAGE: HOME (index) =====
+    ============================================================ */
+    #page-home { }
+
+    /* ---- HERO ---- */
+    .hero {
+      min-height: 92vh;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: flex-start;
+      padding: 6rem 2rem 4rem;
+      max-width: 1200px; margin: 0 auto;
+      position: relative;
+    }
+    .hero-eyebrow {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 32px; height: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+    .hero-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(3.5rem, 10vw, 8rem);
+      font-weight: 900;
+      line-height: 0.9;
+      color: var(--text-primary);
+      margin-bottom: 1.5rem;
+      max-width: 900px;
+    }
+    .hero-title .accent-word {
+      color: var(--accent);
+      text-shadow: 0 0 40px var(--accent-glow);
+      display: block;
+    }
+    .hero-title .italic-word {
+      font-style: italic;
+      color: var(--neon-blue);
+      text-shadow: 0 0 40px var(--neon-blue-glow);
+    }
+    .hero-sub {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 540px;
+      line-height: 1.75;
+      margin-bottom: 2.5rem;
+    }
+    .hero-cta { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+    .hero-stats-row {
+      display: flex; gap: 2.5rem; flex-wrap: wrap;
+      margin-top: 5rem;
+      padding-top: 3rem;
+      border-top: 1px solid var(--glass-border);
+      width: 100%;
+    }
+    .hero-stat-item {}
+    .hero-stat-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .hero-stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 0.3rem;
+    }
+
+    /* Floating ball decoration */
+    .hero-ball {
+      position: absolute;
+      right: 4%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(280px, 35vw, 480px);
+      height: clamp(280px, 35vw, 480px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 38%, #ff8c00, #cc4400 55%, #661800 100%);
+      box-shadow:
+        0 0 80px rgba(255,107,0,0.35),
+        0 0 160px rgba(255,107,0,0.18),
+        inset -20px -20px 60px rgba(0,0,0,0.6);
+      animation: ballFloat 6s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .hero-ball::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 28%, rgba(0,0,0,0.3) 28%, rgba(0,0,0,0.3) 30%),
+        repeating-linear-gradient(90deg, transparent, transparent 28%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.18) 30%);
+    }
+    .hero-ball::after {
+      content: '';
+      position: absolute;
+      top: 12%; left: 18%;
+      width: 30%; height: 18%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      transform: rotate(-30deg);
+      filter: blur(4px);
+    }
+    @keyframes ballFloat {
+      0%, 100% { transform: translateY(-50%) rotate(0deg); }
+      33%       { transform: translateY(calc(-50% - 20px)) rotate(5deg); }
+      66%       { transform: translateY(calc(-50% + 15px)) rotate(-3deg); }
+    }
+    @media (max-width: 768px) {
+      .hero-ball { display: none; }
+    }
+
+    /* ---- ERA OVERVIEW ---- */
+    .era-section {
+      padding: 6rem 2rem;
+      max-width: 1200px; margin: 0 auto;
+    }
+    .era-header { margin-bottom: 3.5rem; }
+    .era-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .era-card {
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+    .era-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-glow); }
+    .era-card-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+    .era-card-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.5rem; font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.02em;
+    }
+    .era-card-body {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+    .era-card-stat {
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--glass-border);
+      display: flex; align-items: baseline; gap: 0.5rem;
+    }
+    .era-card-stat-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 2rem; font-weight: 900;
+      color: var(--accent);
+    }
+    .era-card-stat-label { font-size: 0.78rem; color: var(--text-muted); }
+    .era-card::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ---- TIMELINE ---- */
+    .timeline-section {
+      padding: 6rem 2rem;
+      max-width: 1200px; margin: 0 auto;
+    }
+    .timeline { position: relative; margin-top: 3rem; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--neon-blue), transparent);
+      margin-left: 19px;
+    }
+    .timeline-item {
+      display: flex; gap: 2rem;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+    .timeline-dot {
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--bg-layer2);
+      border: 2px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem; font-weight: 700;
+      color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+      z-index: 1;
+    }
+    .timeline-content { padding-top: 0.5rem; }
+    .timeline-year {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+    .timeline-event {
+      font-size: 1rem; font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+    .timeline-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* ---- TESTIMONIAL STRIP ---- */
+    .quote-strip {
+      padding: 5rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .quote-strip::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,107,0,0.06), rgba(0,195,255,0.04));
+      border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .big-quote {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(1.5rem, 4vw, 2.8rem);
+      font-weight: 700;
+      font-style: italic;
+      color: var(--text-primary);
+      max-width: 800px; margin: 0 auto;
+      line-height: 1.3;
+      position: relative;
+    }
+    .big-quote span { color: var(--accent); }
+    .quote-attr {
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ============================================================
+       ===== PAGE: DASHBOARD =====
+    ============================================================ */
+    #page-dashboard { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+
+    .dash-header {
+      margin-bottom: 2rem;
+      display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    }
+    .dash-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 2.5rem; font-weight: 900;
+      color: var(--text-primary);
+    }
+    .dash-title span { color: var(--accent); }
+
+    /* ---- PLAYER SELECTOR ---- */
+    .player-selector {
+      display: flex; gap: 0.75rem; flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+    .player-card-btn {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex; align-items: center; gap: 0.85rem;
+      min-width: 180px;
+    }
+    .player-card-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .player-card-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .player-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      background: linear-gradient(135deg, rgba(255,107,0,0.2), rgba(0,195,255,0.1));
+      border: 2px solid var(--glass-border);
+      transition: border-color var(--transition);
+      flex-shrink: 0;
+    }
+    .player-card-btn.selected .player-avatar { border-color: var(--accent); }
+    .player-info { text-align: left; }
+    .player-name {
+      font-weight: 600; font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+    .player-pos {
+      font-size: 0.75rem; color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* ---- PLAYER PROFILE HEADER ---- */
+    .player-profile-bar {
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;
+    }
+    .profile-avatar-lg {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, rgba(255,107,0,0.25), rgba(0,195,255,0.15));
+      border: 3px solid var(--accent);
+      box-shadow: 0 0 22px var(--accent-glow);
+      flex-shrink: 0;
+    }
+    .profile-info { flex: 1; }
+    .profile-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 2rem; font-weight: 900;
+      color: var(--text-primary);
+    }
+    .profile-meta {
+      font-size: 0.82rem; color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+    .profile-level-area { text-align: right; }
+    .level-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: linear-gradient(135deg, var(--accent), #cc4400);
+      color: #fff;
+      padding: 0.4rem 1.1rem;
+      border-radius: 50px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem; font-weight: 700;
+      box-shadow: 0 0 16px var(--accent-glow);
+      margin-bottom: 0.6rem;
+    }
+    .xp-bar-container { min-width: 220px; }
+    .xp-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.72rem; color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      letter-spacing: 0.06em;
+    }
+    .xp-bar-track {
+      height: 8px;
+      background: var(--bg-layer2);
+      border-radius: 50px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+    }
+    .xp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #ffaa00);
+      border-radius: 50px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* ---- DASHBOARD GRID ---- */
+    .dash-grid-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 1100px) { .dash-grid-top { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 700px)  { .dash-grid-top { grid-template-columns: 1fr; } }
+
+    .dash-grid-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) { .dash-grid-bottom { grid-template-columns: 1fr; } }
+
+    .dash-grid-charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) { .dash-grid-charts { grid-template-columns: 1fr; } }
+
+    /* ---- CARD INNER PADDING ---- */
+    .dash-card { padding: 1.5rem; }
+    .dash-card-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.15rem; font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .dash-card-title .icon { font-size: 1rem; }
+
+    /* ---- STATS SLIDERS ---- */
+    .stat-row {
+      margin-bottom: 1rem;
+    }
+    .stat-row-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.4rem;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+    }
+    .stat-value {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--accent);
+    }
+    .stat-track {
+      height: 6px;
+      background: var(--bg-layer2);
+      border-radius: 50px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+    }
+    .stat-fill {
+      height: 100%;
+      border-radius: 50px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    }
+    .stat-fill.shooting { background: linear-gradient(90deg, #ff6b00, #ffaa00); }
+    .stat-fill.defense  { background: linear-gradient(90deg, #00c3ff, #0066ff); box-shadow: 0 0 8px rgba(0,195,255,0.5); }
+    .stat-fill.stamina  { background: linear-gradient(90deg, #00ff88, #00cc66); box-shadow: 0 0 8px rgba(0,255,136,0.4); }
+
+    /* ---- WORKOUT CARDS ---- */
+    .workout-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .workout-item {
+      background: var(--bg-layer2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      transition: border-color var(--transition), background var(--transition);
+    }
+    .workout-item:hover { border-color: rgba(255,107,0,0.3); background: var(--card-hover); }
+    .workout-name {
+      font-weight: 600; font-size: 0.92rem;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+    .workout-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .workout-reward {
+      font-size: 0.75rem; color: var(--accent);
+      margin-top: 0.35rem;
+      letter-spacing: 0.04em;
+    }
+
+    /* ---- STRENGTH LOG FORM ---- */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .form-control {
+      background: var(--bg-layer2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      padding: 0.6rem 0.8rem;
+      transition: border-color var(--transition);
+      width: 100%;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    select.form-control option { background: var(--bg-layer1); }
+    .form-span-2 { grid-column: 1 / -1; }
+
+    .formula-box {
+      background: rgba(0,195,255,0.06);
+      border: 1px solid rgba(0,195,255,0.2);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      font-size: 0.78rem;
+      color: var(--neon-blue);
+      margin-top: 0.75rem;
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.04em;
+      line-height: 1.6;
+    }
+
+    /* ---- LIFT LOG TABLE ---- */
+    .log-table-wrap { max-height: 200px; overflow-y: auto; margin-top: 0.75rem; }
+    .log-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .log-table th {
+      text-align: left;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .log-table td {
+      padding: 0.45rem 0.6rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .log-table td:first-child { color: var(--text-primary); font-weight: 500; }
+    .log-table td:last-child { color: var(--accent); font-weight: 600; }
+
+    /* ---- CHARTS ---- */
+    .chart-container { position: relative; height: 280px; }
+    .chart-container canvas { max-height: 280px; }
+
+    /* ---- BADGES ---- */
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 1rem;
+    }
+    .badge-item {
+      background: var(--badge-locked);
+      border: 1px solid var(--badge-border);
+      border-radius: var(--radius-md);
+      padding: 1rem 0.75rem;
+      text-align: center;
+      transition: all var(--transition);
+      filter: grayscale(1);
+      opacity: 0.45;
+      position: relative;
+    }
+    .badge-item.unlocked {
+      filter: grayscale(0);
+      opacity: 1;
+      border-color: var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow), inset 0 0 20px rgba(255,107,0,0.08);
+      animation: badgePulse 2s ease-in-out;
+    }
+    .badge-item.unlocked.blue-badge {
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 18px var(--neon-blue-glow), inset 0 0 20px rgba(0,195,255,0.08);
+    }
+    .badge-item.unlocked.green-badge {
+      border-color: #00ff88;
+      box-shadow: 0 0 18px rgba(0,255,136,0.45), inset 0 0 20px rgba(0,255,136,0.07);
+    }
+    @keyframes badgePulse {
+      0% { transform: scale(1); }
+      15% { transform: scale(1.12); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.06); }
+      60% { transform: scale(1); }
+    }
+    .badge-icon { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+    .badge-name {
+      font-size: 0.75rem; font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .badge-req {
+      font-size: 0.65rem; color: var(--text-muted);
+      margin-top: 0.3rem;
+      letter-spacing: 0.04em;
+    }
+    .badge-item.unlocked .badge-req { color: var(--accent); }
+
+    /* ---- LEVEL UP NOTIFICATION ---- */
+    .levelup-toast {
+      position: fixed;
+      top: 80px; right: 1.5rem;
+      z-index: 9999;
+      display: none;
+      animation: toastSlide 0.5s cubic-bezier(0.4,0,0.2,1) forwards;
+    }
+    .levelup-toast.show { display: block; }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateX(80px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .toast-inner {
+      background: linear-gradient(135deg, rgba(255,107,0,0.9), rgba(200,60,0,0.95));
+      border: 1px solid rgba(255,170,0,0.5);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+      box-shadow: 0 8px 32px rgba(255,107,0,0.5), 0 0 60px rgba(255,107,0,0.25);
+      min-width: 280px;
+    }
+    .toast-icon { font-size: 2rem; }
+    .toast-text-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem; font-weight: 700;
+      color: rgba(255,255,255,0.8);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .toast-text-main {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.4rem; font-weight: 900;
+      color: #fff;
+      line-height: 1;
+    }
+
+    /* ============================================================
+       ===== PAGE: PLANNING =====
+    ============================================================ */
+    #page-planning { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+
+    .planning-hero {
+      padding: 3rem 2.5rem;
+      margin-bottom: 2rem;
+      background: linear-gradient(135deg, rgba(255,107,0,0.08), rgba(0,195,255,0.05));
+    }
+    .planning-hero-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 3rem; font-weight: 900;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .planning-hero-title span { color: var(--accent); }
+    .planning-hero-sub {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      max-width: 600px;
+    }
+
+    .planning-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) { .planning-grid { grid-template-columns: 1fr; } }
+    .planning-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 1000px) { .planning-grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 650px)  { .planning-grid-3 { grid-template-columns: 1fr; } }
+
+    .plan-card { padding: 1.75rem; }
+    .plan-card-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.3rem; font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .plan-card-title span { color: var(--accent); }
+
+    /* Sitemap visual */
+    .sitemap-tree { font-size: 0.82rem; color: var(--text-secondary); line-height: 2; }
+    .sitemap-root {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem; color: var(--accent); font-weight: 700;
+    }
+    .sitemap-branch { padding-left: 1.5rem; border-left: 1px dashed var(--glass-border); margin-left: 0.5rem; }
+    .sitemap-node { display: flex; align-items: center; gap: 0.5rem; }
+    .sitemap-node::before { content: '├─'; color: var(--text-muted); }
+    .sitemap-node:last-child::before { content: '└─'; }
+    .sitemap-node-name { color: var(--text-primary); font-weight: 500; }
+    .sitemap-node-desc { color: var(--text-muted); font-size: 0.75rem; }
+
+    /* Wireframe boxes */
+    .wireframe-page {
+      border: 1.5px dashed var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-bottom: 1rem;
+      position: relative;
+    }
+    .wireframe-page-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem; color: var(--accent);
+      letter-spacing: 0.15em;
+      margin-bottom: 0.75rem;
+    }
+    .wireframe-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .wire-box {
+      background: var(--bg-layer2);
+      border: 1px dashed var(--badge-border);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.6rem; color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 0.25rem;
+    }
+    .wire-nav  { flex: 1; height: 28px; }
+    .wire-hero { flex: 1; height: 80px; }
+    .wire-card { flex: 1; height: 56px; }
+    .wire-chart{ flex: 2; height: 72px; }
+    .wire-form { flex: 1; height: 64px; }
+    .wire-table{ flex: 1; height: 40px; }
+
+    /* Code architecture */
+    .arch-list { list-style: none; }
+    .arch-item {
+      display: flex; gap: 1rem; align-items: flex-start;
+      padding: 0.85rem 0;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .arch-item:last-child { border-bottom: none; }
+    .arch-file {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem; font-weight: 700;
+      color: var(--accent);
+      min-width: 120px;
+      letter-spacing: 0.05em;
+    }
+    .arch-desc { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; }
+
+    /* Logic breakdown */
+    .logic-block {
+      background: var(--bg-layer2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .logic-block.blue { border-left-color: var(--neon-blue); }
+    .logic-block.green { border-left-color: #00ff88; }
+    .logic-title {
+      font-weight: 700; font-size: 0.85rem;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+    .logic-code {
+      font-family: 'Courier New', monospace;
+      font-size: 0.75rem;
+      color: var(--neon-blue);
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+    .logic-explain { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.65; margin-top: 0.5rem; }
+
+    /* Tech stack pills */
+    .tech-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .tech-pill {
+      background: var(--bg-layer2);
+      border: 1px solid var(--glass-border);
+      border-radius: 50px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .tech-pill span { color: var(--accent); font-weight: 600; }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      margin-top: 4rem;
+      border-top: 1px solid var(--glass-border);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+    footer span { color: var(--accent); }
+
+    /* ============================================================
+       SCROLLBAR
+    ============================================================ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* ============================================================
+       MISC UTILS
+    ============================================================ */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+      margin: 2rem 0;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      background: var(--accent-soft);
+      border: 1px solid rgba(255,107,0,0.25);
+      border-radius: 50px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .chip.blue {
+      background: rgba(0,195,255,0.08);
+      border-color: rgba(0,195,255,0.25);
+      color: var(--neon-blue);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       LEVEL-UP TOAST NOTIFICATION
+  ============================================================ -->
+  <div class="levelup-toast" id="levelupToast">
+    <div class="toast-inner">
+      <span class="toast-icon">🏆</span>
+      <div>
+        <div class="toast-text-title">Achievement</div>
+        <div class="toast-text-main" id="toastMessage">LEVEL UP!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       NAVIGATION
+  ============================================================ -->
+  <nav>
+    <div class="nav-logo" onclick="navigateTo('home')">
+      COURT<span>IQ</span>
+    </div>
+    <div class="nav-links">
+      <button class="nav-link active-nav" id="nav-home" onclick="navigateTo('home')">Home</button>
+      <button class="nav-link" id="nav-dashboard" onclick="navigateTo('dashboard')">Level-Up Hub</button>
+      <button class="nav-link" id="nav-planning" onclick="navigateTo('planning')">Project Docs</button>
+    </div>
+    <div class="nav-controls">
+      <span class="theme-label" id="themeLabel">DARK</span>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark/light mode"></button>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       PAGE: HOME
+  ============================================================ -->
+  <div class="page active" id="page-home">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-ball"></div>
+      <div class="hero-eyebrow">Next-Gen Basketball Intelligence</div>
+      <h1 class="hero-title">
+        ELEVATE YOUR
+        <span class="accent-word">GAME.</span>
+        <span class="italic-word">DOMINATE</span>
+        THE COURT.
+      </h1>
+      <p class="hero-sub">
+        CourtIQ is a professional-grade basketball analytics and training platform built for players, coaches, and analysts who want to go deeper. Track workouts, visualize performance data, and unlock elite-tier badges through gamified progression.
+      </p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="navigateTo('dashboard')">
+          🏀 Enter the Hub
+        </button>
+        <button class="btn btn-ghost" onclick="navigateTo('planning')">
+          View Project Docs
+        </button>
+      </div>
+      <div class="hero-stats-row">
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">3</div>
+          <div class="hero-stat-label">Elite Players Tracked</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">12</div>
+          <div class="hero-stat-label">Badge Milestones</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">∞</div>
+          <div class="hero-stat-label">Workouts Logged</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">2</div>
+          <div class="hero-stat-label">Live Chart Types</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NBA ERA OVERVIEW -->
+    <section class="era-section">
+      <div class="era-header">
+        <p class="section-eyebrow">Modern Basketball</p>
+        <h2 class="section-title">The <em>NBA Era</em> Overview</h2>
+        <p class="section-body" style="margin-top:1rem;">
+          The modern NBA has undergone a seismic transformation over the past two decades. Understanding these macro-level shifts is critical for any serious player, analyst, or fan who wants to engage with the sport at the highest level.
+        </p>
+      </div>
+      <div class="era-grid">
+        <!-- Card 1 -->
+        <div class="glass-card era-card">
+          <span class="era-card-icon">🎯</span>
+          <div class="era-card-title">The 3-Point Revolution</div>
+          <div class="era-card-body">
+            Once considered a desperation shot, the 3-pointer is now the fundamental offensive building block of every NBA team. The Moreyball philosophy, popularized by Daryl Morey and the Houston Rockets, proved mathematically that corner threes and at-the-rim attempts yield the highest expected points per possession. Teams like the Golden State Warriors weaponized this insight, launching over 40 three-point attempts per game by 2019. Today, guards and forwards who lack perimeter shooting are at a dramatic competitive disadvantage. The rise of the 3-pointer has eliminated the paint-clogging center and redefined spacing on offense entirely.
+          </div>
+          <div class="era-card-stat">
+            <div class="era-card-stat-num">45.3%</div>
+            <div class="era-card-stat-label">Avg 3PA per FGA in 2024 — up from 22% in 2010</div>
+          </div>
+        </div>
+        <!-- Card 2 -->
+        <div class="glass-card era-card">
+          <span class="era-card-icon">🔄</span>
+          <div class="era-card-title">Positionless Basketball</div>
+          <div class="era-card-body">
+            The rigid five-position system of the 1990s — Point Guard, Shooting Guard, Small Forward, Power Forward, Center — has dissolved into a fluid positionless model. Modern lineups prize versatility above all else. A 6'9" player today is expected to handle the ball in transition, shoot off the catch from 25 feet, and switch defensively onto players 5 inches shorter. LeBron James epitomizes this era: he has been listed at every position from 1 through 5 throughout his career, often directing the offense as a point forward while guarding the opposing team's best perimeter threat. This evolution demands well-rounded athletic development from players of all sizes.
+          </div>
+          <div class="era-card-stat">
+            <div class="era-card-stat-num">+31%</div>
+            <div class="era-card-stat-label">Increase in "switch-everything" defensive schemes since 2015</div>
+          </div>
+        </div>
+        <!-- Card 3 -->
+        <div class="glass-card era-card">
+          <span class="era-card-icon">📊</span>
+          <div class="era-card-title">The Analytics Revolution</div>
+          <div class="era-card-body">
+            Advanced basketball analytics have moved from fringe experiment to front office standard. Metrics such as Player Efficiency Rating (PER), True Shooting Percentage (TS%), Box Plus/Minus (BPM), and RAPTOR have given front offices quantitative frameworks to evaluate player contributions beyond box scores. Second Spectrum's optical tracking cameras now capture 25 frames per second of positional data for every NBA player, generating terabytes of game footage that machine learning models use to quantify defensive positioning, shot quality, and decision speed. Organizations that master this data layer gain durable competitive advantages in roster construction, opponent preparation, and player development.
+          </div>
+          <div class="era-card-stat">
+            <div class="era-card-stat-num">30/30</div>
+            <div class="era-card-stat-label">NBA teams employ dedicated analytics departments as of 2024</div>
+          </div>
+        </div>
+        <!-- Card 4 -->
+        <div class="glass-card era-card">
+          <span class="era-card-icon">⚡</span>
+          <div class="era-card-title">Pace & Space Offense</div>
+          <div class="era-card-body">
+            Modern NBA offenses operate at the fastest pace in league history, averaging over 100 possessions per 48 minutes. The "pace and space" philosophy mandates that all five players on the floor can credibly threaten from the perimeter, forcing defenses to extend to the three-point line and opening driving lanes to the basket. This makes rim-running bigs like Giannis Antetokounmpo lethal — if all five defenders must guard the arc, the paint becomes a wide-open highway. Teams that can push in transition before defenses set up earn the highest-efficiency shots in basketball. Training for pace and space requires elite cardiovascular conditioning, a continuous transition footwork curriculum, and the mental agility to make quick catch-and-shoot decisions.
+          </div>
+          <div class="era-card-stat">
+            <div class="era-card-stat-num">100.6</div>
+            <div class="era-card-stat-label">Avg possessions per game in 2024 — a 30-year high</div>
+          </div>
+        </div>
+        <!-- Card 5 -->
+        <div class="glass-card era-card">
+          <span class="era-card-icon">🛡️</span>
+          <div class="era-card-title">Defense in the Modern Era</div>
+          <div class="era-card-body">
+            The narrative that the modern NBA is defense-optional is misleading. While offensive spacing has made perimeter defense harder, elite defensive teams still dominate playoff series. The San Antonio Spurs and Boston Celtics have consistently demonstrated that a cohesive defensive system — one built on communication, rotations, and individual lateral quickness — can neutralize even the highest-octane offenses. Drop coverage vs. hedging on pick-and-rolls, the value of a Defensive Player of the Year anchor, and the use of load management to preserve defensive intensity across an 82-game season are all topics at the bleeding edge of team-building strategy in 2024.
+          </div>
+          <div class="era-card-stat">
+            <div class="era-card-stat-num">110.2</div>
+            <div class="era-card-stat-label">League-average Defensive Rating (points allowed per 100 poss.) in 2024</div>
+          </div>
+        </div>
+        <!-- Card 6 -->
+        <div class="glass-card era-card">
+          <span class="era-card-icon">💪</span>
+          <div class="era-card-title">Athlete Development & Load Management</div>
+          <div class="era-card-body">
+            The biomechanical and sports science revolution has transformed how NBA players train and recover. Sleep optimization, individualized nutrition protocols, cryotherapy, blood flow restriction training, and wearable biometric sensors are now standard components of a player's offseason regimen. Load management — the strategic rest of key players during the regular season to preserve health for the playoffs — has become a flashpoint of debate between the league, franchises, media, and fans. The underlying science is sound: research consistently shows that accumulated fatigue elevates injury risk and diminishes performance metrics. CourtIQ's hub simulates this by making stamina a tracked, manageable resource that players must invest in over time.
+          </div>
+          <div class="era-card-stat">
+            <div class="era-card-stat-num">68%</div>
+            <div class="era-card-stat-label">Of NBA injuries are classified as soft-tissue, most preventable with load mgmt.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="timeline-section">
+      <p class="section-eyebrow">History</p>
+      <h2 class="section-title">Key <em>Moments</em> That<br>Shaped the Game</h2>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot">01</div>
+          <div class="timeline-content">
+            <div class="timeline-year">1979</div>
+            <div class="timeline-event">The 3-Point Line is Introduced</div>
+            <div class="timeline-desc">The NBA adopts the three-point arc at 22 feet in the corners and 23'9" at the top of the key. Initially dismissed as a gimmick, this single rule change would eventually rewrite every offensive playbook in the league over the next 40 years.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">02</div>
+          <div class="timeline-content">
+            <div class="timeline-year">1991–1998</div>
+            <div class="timeline-event">The Jordan Dynasty</div>
+            <div class="timeline-desc">Michael Jordan and the Chicago Bulls win six championships in eight years, cementing the concept of the transcendent two-way wing player. Jordan's insistence on elite conditioning and competitive standards defines what peak athleticism looks like at the NBA level for a generation.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">03</div>
+          <div class="timeline-content">
+            <div class="timeline-year">2004</div>
+            <div class="timeline-event">The Detroit Pistons Win the Championship</div>
+            <div class="timeline-desc">A team built on cohesive defense, role clarity, and no superstar defeats a Shaquille O'Neal–Kobe Bryant Lakers team expected to win easily. This result validates the system-over-star approach and fuels the analytics movement's argument that roster construction beats raw talent accumulation.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">04</div>
+          <div class="timeline-content">
+            <div class="timeline-year">2015</div>
+            <div class="timeline-event">Warriors Break the NBA with Pace & Space</div>
+            <div class="timeline-desc">Golden State finishes 67–15 with a historic offense led by Stephen Curry and Klay Thompson. Their "Death Lineup" of five shooters decimates defensive schemes built for traditional bigs. Curry's unanimous MVP season establishes the guard-centric, 3-point-heavy era as the permanent new normal for NBA basketball.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">05</div>
+          <div class="timeline-content">
+            <div class="timeline-year">2021–Present</div>
+            <div class="timeline-event">The Age of the Two-Way Unicorn</div>
+            <div class="timeline-desc">Giannis Antetokounmpo wins back-to-back MVPs and a Finals MVP, validating the "unicorn" archetype: an elite rim-attacking big who is also an elite rim-protecting anchor. The next generation of NBA prospects are evaluated on two-way potential first, with positional labels becoming almost entirely irrelevant in draft analysis.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUOTE STRIP -->
+    <div class="quote-strip">
+      <p class="big-quote">
+        "The only way to get better is to <span>outwork every limitation</span> you think you have — then build a data system that proves you did."
+      </p>
+      <p class="quote-attr">— CourtIQ Training Philosophy</p>
+    </div>
+
+    <footer>
+      <p>CourtIQ &copy; 2025 — Built with HTML5 · CSS3 · Vanilla JS · <span>Chart.js</span></p>
+      <p style="margin-top:0.4rem;">Final School Project — All sports data is illustrative and for educational purposes.</p>
+    </footer>
+  </div><!-- end #page-home -->
+
+
+  <!-- ============================================================
+       PAGE: DASHBOARD
+  ============================================================ -->
+  <div class="page" id="page-dashboard">
+    <div class="dash-header">
+      <div>
+        <p class="section-eyebrow">Training Hub</p>
+        <div class="dash-title">NBA <span>Level-Up</span> Hub</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <span class="chip">🏀 Persistent Storage ON</span>
+        <span class="chip blue">📊 Live Charts</span>
+      </div>
+    </div>
+
+    <!-- PLAYER SELECTOR -->
+    <div class="player-selector">
+      <button class="player-card-btn selected" id="playerBtn0" onclick="selectPlayer(0)">
+        <div class="player-avatar">🎯</div>
+        <div class="player-info">
+          <div class="player-name">Stephen Curry</div>
+          <div class="player-pos">PG · GSW · #30</div>
+        </div>
+      </button>
+      <button class="player-card-btn" id="playerBtn1" onclick="selectPlayer(1)">
+        <div class="player-avatar">👑</div>
+        <div class="player-info">
+          <div class="player-name">LeBron James</div>
+          <div class="player-pos">SF/PF · LAL · #23</div>
+        </div>
+      </button>
+      <button class="player-card-btn" id="playerBtn2" onclick="selectPlayer(2)">
+        <div class="player-avatar">🦌</div>
+        <div class="player-info">
+          <div class="player-name">Giannis</div>
+          <div class="player-pos">PF/C · MIL · #34</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- PLAYER PROFILE BAR -->
+    <div class="glass-card player-profile-bar" id="profileBar">
+      <div class="profile-avatar-lg" id="profileAvatar">🎯</div>
+      <div class="profile-info">
+        <div class="profile-name" id="profileName">Stephen Curry</div>
+        <div class="profile-meta" id="profileMeta">PG · Golden State Warriors · Jersey #30</div>
+      </div>
+      <div class="profile-level-area">
+        <div class="level-badge">⭐ LEVEL <span id="profileLevel">1</span></div>
+        <div class="xp-bar-container">
+          <div class="xp-label">
+            <span>XP Progress</span>
+            <span id="xpLabel">0 / 100</span>
+          </div>
+          <div class="xp-bar-track">
+            <div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP GRID: Stats | Workouts | Strength Log -->
+    <div class="dash-grid-top">
+
+      <!-- STATS CARD -->
+      <div class="glass-card dash-card">
+        <div class="dash-card-title"><span class="icon">📈</span> Player Ratings</div>
+        <div class="stat-row">
+          <div class="stat-row-header">
+            <span class="stat-label">SHOOTING</span>
+            <span class="stat-value" id="statShootingVal">72</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill shooting" id="statShootingBar" style="width:72%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-row-header">
+            <span class="stat-label">DEFENSE</span>
+            <span class="stat-value" id="statDefenseVal">65</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill defense" id="statDefenseBar" style="width:65%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-row-header">
+            <span class="stat-label">STAMINA</span>
+            <span class="stat-value" id="statStaminaVal">70</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill stamina" id="statStaminaBar" style="width:70%"></div></div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:0.78rem;color:var(--text-muted);line-height:1.6;">
+          Ratings are capped at <strong style="color:var(--accent)">99</strong>. Each workout session adds between <strong style="color:var(--text-primary)">+2 and +5</strong> points to the relevant stat. Strength lifts apply a 1-Rep Max formula to grant bonus defense or stamina. Reach <strong style="color:var(--accent)">90+</strong> in any stat to unlock a special badge milestone.
+        </div>
+      </div>
+
+      <!-- WORKOUTS CARD -->
+      <div class="glass-card dash-card">
+        <div class="dash-card-title"><span class="icon">🏋️</span> Interactive Workouts</div>
+        <div class="workout-grid">
+          <div class="workout-item">
+            <div class="workout-name">🎯 Shooting Drills</div>
+            <div class="workout-desc">Corner 3 repetitions, mid-range pull-ups, and catch-and-shoot off screens. Builds perimeter shot mechanics and muscle memory for high-pressure moments.</div>
+            <div class="workout-reward">+4 Shooting · +12 XP</div>
+            <button class="btn btn-workout" onclick="doWorkout('shooting')">Run Shooting Drill</button>
+          </div>
+          <div class="workout-item">
+            <div class="workout-name">🛡️ Defensive Slides</div>
+            <div class="workout-desc">Lateral quickness ladders, drop-step coverage drills, and help-side rotations. Develops the foot speed and anticipation required for lockdown perimeter defense.</div>
+            <div class="workout-reward">+4 Defense · +12 XP</div>
+            <button class="btn btn-workout" onclick="doWorkout('defense')">Run Defensive Slides</button>
+          </div>
+          <div class="workout-item">
+            <div class="workout-name">⚡ Cardio Circuit</div>
+            <div class="workout-desc">Full-court sprints, shuttle runs, and plyometric box jumps. Builds the cardiovascular engine required to sustain high effort through 4 quarters and deep playoff runs.</div>
+            <div class="workout-reward">+4 Stamina · +12 XP</div>
+            <button class="btn btn-workout" onclick="doWorkout('stamina')">Run Cardio Circuit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STRENGTH LOG CARD -->
+      <div class="glass-card dash-card">
+        <div class="dash-card-title"><span class="icon">🏋️</span> Strength &amp; Weight Log</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="exerciseSelect">Exercise</label>
+            <select class="form-control" id="exerciseSelect">
+              <option value="benchpress">Bench Press</option>
+              <option value="squat">Squat</option>
+              <option value="deadlift">Deadlift</option>
+              <option value="overhead">Overhead Press</option>
+              <option value="row">Barbell Row</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="weightInput">Weight (lbs)</label>
+            <input type="number" class="form-control" id="weightInput" min="45" max="700" placeholder="e.g. 225" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="repsInput">Reps</label>
+            <input type="number" class="form-control" id="repsInput" min="1" max="30" placeholder="e.g. 5" />
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn-log" onclick="logLift()">Log Lift</button>
+          </div>
+        </div>
+        <div class="formula-box" id="formulaDisplay">
+          Epley 1RM = weight × (1 + reps / 30)<br>
+          Stat bonus scales linearly with estimated max strength.<br>
+          Enter values above to preview your bonus.
+        </div>
+        <div class="log-table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr><th>Date</th><th>Exercise</th><th>Weight</th><th>Reps</th><th>Est. 1RM</th><th>Bonus</th></tr>
+            </thead>
+            <tbody id="liftLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- end dash-grid-top -->
+
+    <!-- BOTTOM GRID: Charts -->
+    <div class="dash-grid-charts">
+      <!-- LINE CHART -->
+      <div class="glass-card dash-card">
+        <div class="dash-card-title"><span class="icon">📉</span> Strength Trend (1RM Over Time)</div>
+        <div class="chart-container">
+          <canvas id="lineChart"></canvas>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.75rem;line-height:1.6;">
+          This chart pulls saved data from <strong style="color:var(--neon-blue)">localStorage</strong> and plots your estimated 1-Rep Max over each session date. Persistent across browser reloads. Each lift entry for the current player is stored as a serialized JSON object.
+        </div>
+      </div>
+
+      <!-- RADAR CHART -->
+      <div class="glass-card dash-card">
+        <div class="dash-card-title"><span class="icon">🕸️</span> Attribute Radar (Spider Chart)</div>
+        <div class="chart-container">
+          <canvas id="radarChart"></canvas>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.75rem;line-height:1.6;">
+          The radar chart compares the selected player's current attribute ratings across all dimensions simultaneously. As you complete workouts and log lifts, the polygon updates in real time, reflecting your player's growing strengths and identifying areas for improvement.
+        </div>
+      </div>
+    </div>
+
+    <!-- BADGES SECTION -->
+    <div class="glass-card dash-card" style="margin-bottom:2rem;">
+      <div class="dash-card-title"><span class="icon">🏅</span> 2K-Style Badge Milestones</div>
+      <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1.25rem;line-height:1.65;">
+        Badges unlock automatically when a specific attribute threshold is crossed. Locked badges appear greyed out — your goal is to light them all up through consistent training. Each badge is earned per player and persists in localStorage.
+      </div>
+      <div class="badge-grid" id="badgeGrid">
+        <!-- Badges are rendered by JS -->
+      </div>
+    </div>
+
+    <footer>
+      <p>CourtIQ Level-Up Hub — <span>Powered by Chart.js & LocalStorage</span></p>
+    </footer>
+  </div><!-- end #page-dashboard -->
+
+
+  <!-- ============================================================
+       PAGE: PLANNING
+  ============================================================ -->
+  <div class="page" id="page-planning">
+
+    <div class="glass-card planning-hero">
+      <p class="section-eyebrow">School Project Documentation</p>
+      <div class="planning-hero-title">Project <span>Planning</span> Artifacts</div>
+      <p class="planning-hero-sub">
+        This page fulfills the project planning requirement by documenting the site map, code architecture, wireframes, and a detailed breakdown of the JavaScript state logic used throughout CourtIQ. All sections are designed to support a live presentation explaining the "How" and "Why" of every major decision.
+      </p>
+    </div>
+
+    <!-- ROW 1: Sitemap + Tech Stack -->
+    <div class="planning-grid">
+      <!-- SITEMAP -->
+      <div class="glass-card plan-card">
+        <div class="plan-card-title">📁 <span>Site Map</span> — Application Structure</div>
+        <div class="sitemap-tree">
+          <div class="sitemap-root">CourtIQ (index.html — Single File App)</div>
+          <div class="sitemap-branch">
+            <div class="sitemap-node">
+              <div>
+                <span class="sitemap-node-name">🏠 Home Page (view: home)</span><br>
+                <span class="sitemap-node-desc">Hero section · NBA Era Overview · Historical Timeline · Quote Strip</span>
+              </div>
+            </div>
+            <div class="sitemap-node">
+              <div>
+                <span class="sitemap-node-name">🏀 Level-Up Hub (view: dashboard)</span><br>
+                <span class="sitemap-node-desc">Player Selector · Profile Bar · Workout Cards · Strength Log Form · Line Chart · Radar Chart · Badge Grid</span>
+              </div>
+            </div>
+            <div class="sitemap-node" style="--last:true">
+              <div>
+                <span class="sitemap-node-name">📋 Project Docs (view: planning)</span><br>
+                <span class="sitemap-node-desc">Site Map · Wireframes · Code Architecture · JS Logic Breakdown · Tech Stack</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.75;">
+          <strong style="color:var(--text-primary);">Navigation Architecture:</strong> The entire app lives in a single HTML file. A JavaScript <code style="color:var(--neon-blue);">navigateTo(pageName)</code> function manages which <code style="color:var(--neon-blue);">.page</code> div has the CSS class <code style="color:var(--neon-blue);">active</code>, triggering a fade-in animation. The URL does not change, keeping the app truly frontend-only with zero server dependencies. Nav buttons call <code style="color:var(--neon-blue);">navigateTo()</code> with a string argument that maps to the target div's ID.
+        </div>
+      </div>
+
+      <!-- TECH STACK -->
+      <div class="glass-card plan-card">
+        <div class="plan-card-title">⚙️ <span>Tech Stack</span> &amp; Libraries</div>
+        <div class="tech-grid" style="margin-bottom:1.25rem;">
+          <div class="tech-pill"><span>HTML5</span> Semantic Structure</div>
+          <div class="tech-pill"><span>CSS3</span> Custom Properties</div>
+          <div class="tech-pill"><span>Vanilla JS</span> ES6+ Features</div>
+          <div class="tech-pill"><span>Chart.js 4.4</span> via CDN</div>
+          <div class="tech-pill"><span>Google Fonts</span> Barlow / DM Sans / Orbitron</div>
+          <div class="tech-pill"><span>LocalStorage API</span> Persistence</div>
+          <div class="tech-pill"><span>CSS backdrop-filter</span> Glassmorphism</div>
+          <div class="tech-pill"><span>CSS Variables</span> Theme Switching</div>
+          <div class="tech-pill"><span>CSS Keyframe Animations</span></div>
+          <div class="tech-pill"><span>DOM Manipulation</span> getElementById</div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.75;">
+          <strong style="color:var(--text-primary);">Why These Choices?</strong><br>
+          <strong style="color:var(--accent)">Chart.js</strong> was selected because it provides production-quality canvas-based charts via a single CDN script tag, requiring no build tooling. Its <code style="color:var(--neon-blue);">Chart</code> constructor accepts a config object with <code>type</code>, <code>data</code>, and <code>options</code>, making it straightforward to update dynamically via <code style="color:var(--neon-blue);">.update()</code>.<br><br>
+          <strong style="color:var(--accent)">CSS Custom Properties (variables)</strong> power the dark/light theme system. Changing the <code style="color:var(--neon-blue);">data-theme</code> attribute on <code>&lt;html&gt;</code> triggers a complete cascade of color changes through the <code style="color:var(--neon-blue);">[data-theme="light"]</code> selector block — zero JavaScript color manipulation required.<br><br>
+          <strong style="color:var(--accent)">LocalStorage</strong> stores each player's lift log as a JSON string under a namespaced key (e.g., <code style="color:var(--neon-blue);">"courtiq_lifts_curry"</code>). JSON.stringify/parse enables complex array-of-objects persistence.
+        </div>
+      </div>
+    </div>
+
+    <!-- WIREFRAMES -->
+    <div class="glass-card plan-card" style="margin-bottom:1.5rem;">
+      <div class="plan-card-title">🖼️ <span>Wireframe</span> Layout Diagrams</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;">
+
+        <div>
+          <div class="wireframe-page">
+            <div class="wireframe-page-label">PAGE: HOME (index view)</div>
+            <div class="wireframe-row"><div class="wire-box wire-nav" style="flex:1">NAV · LOGO · LINKS · TOGGLE</div></div>
+            <div class="wireframe-row"><div class="wire-box wire-hero">HERO TITLE + SUBTITLE + CTA BUTTONS</div><div class="wire-box" style="width:120px;height:80px">BALL<br>ANIM</div></div>
+            <div class="wireframe-row">
+              <div class="wire-box wire-card">ERA CARD 1</div>
+              <div class="wire-box wire-card">ERA CARD 2</div>
+              <div class="wire-box wire-card">ERA CARD 3</div>
+            </div>
+            <div class="wireframe-row">
+              <div class="wire-box wire-card">ERA CARD 4</div>
+              <div class="wire-box wire-card">ERA CARD 5</div>
+              <div class="wire-box wire-card">ERA CARD 6</div>
+            </div>
+            <div class="wireframe-row"><div class="wire-box wire-table" style="flex:1;">TIMELINE (5 events · vertical)</div></div>
+            <div class="wireframe-row"><div class="wire-box wire-card" style="flex:1;height:36px;">FOOTER</div></div>
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);line-height:1.6;">Hero section uses <code style="color:var(--neon-blue)">position:absolute</code> ball element. ERA cards use CSS Grid with <code style="color:var(--neon-blue)">auto-fit/minmax</code>.</div>
+        </div>
+
+        <div>
+          <div class="wireframe-page">
+            <div class="wireframe-page-label">PAGE: LEVEL-UP HUB (dashboard view)</div>
+            <div class="wireframe-row"><div class="wire-box wire-nav" style="flex:1;">PLAYER SELECTOR (3 buttons)</div></div>
+            <div class="wireframe-row"><div class="wire-box wire-hero" style="flex:1;height:60px;">PROFILE BAR · AVATAR · NAME · LEVEL BADGE · XP BAR</div></div>
+            <div class="wireframe-row">
+              <div class="wire-box wire-card">STATS<br>SLIDERS</div>
+              <div class="wire-box wire-card">WORKOUT<br>CARDS</div>
+              <div class="wire-box wire-card">STRENGTH<br>LOG FORM</div>
+            </div>
+            <div class="wireframe-row">
+              <div class="wire-box wire-chart">LINE CHART (strength trend)</div>
+              <div class="wire-box wire-chart">RADAR CHART (attributes)</div>
+            </div>
+            <div class="wireframe-row"><div class="wire-box" style="flex:1;height:80px;">BADGE GRID (12 badges · conditional unlock)</div></div>
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);line-height:1.6;">Three-column top grid collapses to 2 then 1 column via media queries. Charts use Chart.js canvas inside fixed-height containers.</div>
+        </div>
+
+        <div>
+          <div class="wireframe-page">
+            <div class="wireframe-page-label">PAGE: PLANNING DOCS (planning view)</div>
+            <div class="wireframe-row"><div class="wire-box wire-hero" style="flex:1;height:56px;">PLANNING HERO · TITLE · SUBTITLE</div></div>
+            <div class="wireframe-row">
+              <div class="wire-box wire-form">SITE MAP<br>TREE</div>
+              <div class="wire-box wire-form">TECH<br>STACK</div>
+            </div>
+            <div class="wireframe-row"><div class="wire-box" style="flex:1;height:60px;">WIREFRAME DIAGRAMS (3-up grid)</div></div>
+            <div class="wireframe-row"><div class="wire-box" style="flex:1;height:48px;">CODE ARCHITECTURE (file breakdown)</div></div>
+            <div class="wireframe-row"><div class="wire-box" style="flex:1;height:90px;">JS LOGIC BREAKDOWN (annotated code blocks)</div></div>
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);line-height:1.6;">Planning page is static content — no JavaScript state interaction. Designed for easy scanning during a live presentation.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CODE ARCHITECTURE -->
+    <div class="glass-card plan-card" style="margin-bottom:1.5rem;">
+      <div class="plan-card-title">🗂️ <span>Code Architecture</span> — File Breakdown</div>
+      <ul class="arch-list">
+        <li class="arch-item">
+          <div class="arch-file">index.html</div>
+          <div class="arch-desc">
+            The single application file containing all HTML structure, embedded CSS (<code style="color:var(--neon-blue);">&lt;style&gt;</code>), and embedded JavaScript (<code style="color:var(--neon-blue);">&lt;script&gt;</code>). All three views (home, dashboard, planning) exist as <code style="color:var(--neon-blue);">&lt;div class="page"&gt;</code> elements. The JS router shows/hides them. The CDN link to Chart.js is loaded in the <code>&lt;head&gt;</code> for synchronous availability when the dashboard view initializes.
+          </div>
+        </li>
+        <li class="arch-item">
+          <div class="arch-file">CSS Section</div>
+          <div class="arch-desc">
+            Organized into labeled blocks: (1) CSS Custom Properties (root variables + light theme override), (2) Reset &amp; Base, (3) Background effects, (4) Page Router, (5) Navigation, (6) Reusable components (Glass Card, Buttons, Headings), (7) Home page styles, (8) Dashboard styles, (9) Planning page styles, (10) Footer &amp; utilities. This modular comment-block structure makes the CSS navigable in a school or professional presentation context.
+          </div>
+        </li>
+        <li class="arch-item">
+          <div class="arch-file">JS Section</div>
+          <div class="arch-desc">
+            JavaScript is structured into logical groupings: (1) <strong style="color:var(--accent)">State Object</strong> — the central data store for all three players; (2) <strong style="color:var(--accent)">Router Functions</strong> — <code>navigateTo()</code> and <code>setActiveNav()</code>; (3) <strong style="color:var(--accent)">Theme Toggle</strong>; (4) <strong style="color:var(--accent)">Player Functions</strong> — <code>selectPlayer()</code> and <code>renderPlayerUI()</code>; (5) <strong style="color:var(--accent)">Workout Functions</strong> — <code>doWorkout()</code> and <code>addXP()</code>; (6) <strong style="color:var(--accent)">Strength Log Functions</strong> — <code>logLift()</code>, <code>epley1RM()</code>, and <code>renderLiftLog()</code>; (7) <strong style="color:var(--accent)">Chart Functions</strong> — <code>initCharts()</code>, <code>updateLineChart()</code>, <code>updateRadarChart()</code>; (8) <strong style="color:var(--accent)">Badge Functions</strong> — <code>renderBadges()</code> and <code>checkBadgeUnlocks()</code>; (9) <strong style="color:var(--accent)">LocalStorage Functions</strong> — <code>saveState()</code> and <code>loadState()</code>; (10) <strong style="color:var(--accent)">Initialization</strong> — <code>init()</code> called on DOMContentLoaded.
+          </div>
+        </li>
+        <li class="arch-item">
+          <div class="arch-file">LocalStorage</div>
+          <div class="arch-desc">
+            Keys used: <code style="color:var(--neon-blue);">courtiq_playerState</code> (stores the full 3-player state object as JSON), <code style="color:var(--neon-blue);">courtiq_lifts_0</code>, <code style="color:var(--neon-blue);">courtiq_lifts_1</code>, <code style="color:var(--neon-blue);">courtiq_lifts_2</code> (per-player lift history arrays). On <code>init()</code>, existing state is loaded from storage, then the UI is populated. Every mutation to state calls <code style="color:var(--neon-blue);">saveState()</code> immediately after.
+          </div>
+        </li>
+        <li class="arch-item">
+          <div class="arch-file">Chart.js</div>
+          <div class="arch-desc">
+            Two chart instances are created on dashboard load: <code style="color:var(--neon-blue);">lineChartInstance</code> (type: 'line') and <code style="color:var(--neon-blue);">radarChartInstance</code> (type: 'radar'). Both are initialized with empty datasets and updated via <code>instance.data = newData; instance.update()</code> whenever the player changes or a lift is logged. Chart colors use the <code>--accent</code> and <code>--neon-blue</code> CSS variables extracted via <code>getComputedStyle()</code>.
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- JS LOGIC BREAKDOWN -->
+    <div class="glass-card plan-card" style="margin-bottom:2rem;">
+      <div class="plan-card-title">🧠 <span>JavaScript State Logic</span> — How &amp; Why</div>
+      <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.7;margin-bottom:1.5rem;">
+        The following annotated code blocks explain the most complex and important logic units in CourtIQ. This section is designed to be read aloud or projected during a live explanation of the codebase.
+      </div>
+
+      <div class="logic-block">
+        <div class="logic-title">1. Central State Object — "Single Source of Truth"</div>
+        <div class="logic-code">const players = [
+  { name: "Stephen Curry",  pos: "PG · GSW · #30",  avatar: "🎯",
+    level: 1, xp: 0, xpNeeded: 100,
+    shooting: 72, defense: 65, stamina: 70 },
+  { name: "LeBron James",   pos: "SF/PF · LAL · #23", avatar: "👑",
+    level: 1, xp: 0, xpNeeded: 100,
+    shooting: 68, defense: 78, stamina: 80 },
+  { name: "Giannis",        pos: "PF/C · MIL · #34", avatar: "🦌",
+    level: 1, xp: 0, xpNeeded: 100,
+    shooting: 60, defense: 82, stamina: 88 }
+];
+let currentPlayerIndex = 0;</div>
+        <div class="logic-explain">
+          <strong>Why:</strong> Each player is an object with identical property keys. This structure allows any function to accept a player index and access the same data shape regardless of which player is selected. Using an array means we can reference players by numeric index (matching their button IDs), which simplifies the selector logic. The <code>currentPlayerIndex</code> variable is the single switch that controls which player every render function reads from.
+        </div>
+      </div>
+
+      <div class="logic-block blue">
+        <div class="logic-title">2. Epley 1-Rep Max Formula — Math Applied to Game Stats</div>
+        <div class="logic-code">function epley1RM(weight, reps) {
+  // Epley Formula: 1RM = weight × (1 + reps / 30)
+  if (reps === 1) return weight;
+  return Math.round(weight * (1 + reps / 30));
+}
+
+function logLift() {
+  const weight = parseFloat(document.getElementById('weightInput').value);
+  const reps   = parseInt(document.getElementById('repsInput').value);
+  const exType = document.getElementById('exerciseSelect').value;
+
+  const oneRM  = epley1RM(weight, reps);
+  const bonus  = Math.min(5, Math.floor(oneRM / 100)); // cap at +5 pts
+
+  if (exType === 'squat' || exType === 'deadlift') {
+    players[currentPlayerIndex].stamina = Math.min(99,
+      players[currentPlayerIndex].stamina + bonus);
+  } else {
+    players[currentPlayerIndex].defense = Math.min(99,
+      players[currentPlayerIndex].defense + bonus);
+  }
+  saveState(); renderPlayerUI();
+}</div>
+        <div class="logic-explain">
+          <strong>Why the Epley formula?</strong> It is the most widely cited and validated single-set 1RM estimation formula in sports science literature, dating to 1985. It provides a mathematically grounded bridge between the physical action (lifting) and the in-game stat model. Squats and deadlifts are posterior-chain dominant (legs, glutes, hamstrings) — directly correlating to cardiovascular stamina and explosive speed. Bench press, overhead press, and rows are upper-body dominant — correlating to physicality and defensive bodying ability. The bonus cap of <code>Math.min(5, ...)</code> prevents exploitative stat inflation from a single lift session.
+        </div>
+      </div>
+
+      <div class="logic-block">
+        <div class="logic-title">3. XP & Level System — Additive State Mutation</div>
+        <div class="logic-code">function addXP(amount) {
+  const p = players[currentPlayerIndex];
+  p.xp += amount;
+
+  // Level-up loop: handles multi-level gains in one call
+  while (p.xp >= p.xpNeeded) {
+    p.xp -= p.xpNeeded;   // carry over surplus XP
+    p.level += 1;
+    p.xpNeeded = Math.round(p.xpNeeded * 1.25); // escalating cost
+    showToast(`⭐ LEVEL ${p.level} UNLOCKED!`);
+  }
+  saveState(); renderPlayerUI();
+}
+
+function doWorkout(type) {
+  const p = players[currentPlayerIndex];
+  const gain = 4; // stat points gained per workout
+  p[type] = Math.min(99, p[type] + gain);
+  addXP(12);
+  checkBadgeUnlocks();
+}</div>
+        <div class="logic-explain">
+          <strong>Why a while loop?</strong> Using <code>while</code> (not <code>if</code>) handles edge cases where a single XP gain could cross multiple level thresholds simultaneously — for example, if a future feature awards 150 XP in one action. The <code>1.25x</code> XP cost escalation is a standard RPG game-design pattern that ensures each level becomes meaningfully harder to achieve, rewarding long-term engagement over grinding shortcuts. Stats are capped at 99 using <code>Math.min(99, ...)</code>, mirroring the NBA 2K rating system's ceiling.
+        </div>
+      </div>
+
+      <div class="logic-block green">
+        <div class="logic-title">4. Badge Unlock System — Conditional DOM Mutation</div>
+        <div class="logic-code">const BADGE_DEFINITIONS = [
+  { id: 'deadeye',    name: 'Deadeye Shooter',    icon: '🎯',
+    req: 'Shooting ≥ 90', statKey: 'shooting', threshold: 90, color: 'orange' },
+  { id: 'lockdown',   name: 'Lockdown Defender',  icon: '🛡️',
+    req: 'Defense ≥ 90',  statKey: 'defense',  threshold: 90, color: 'blue'   },
+  { id: 'ironman',    name: 'Iron Man',            icon: '⚡',
+    req: 'Stamina ≥ 90',  statKey: 'stamina',  threshold: 90, color: 'green'  },
+  ...
+];
+
+function checkBadgeUnlocks() {
+  const p = players[currentPlayerIndex];
+  BADGE_DEFINITIONS.forEach(function(badge) {
+    const earned = p[badge.statKey] >= badge.threshold;
+    const el = document.getElementById('badge-' + badge.id);
+    if (el && earned && !el.classList.contains('unlocked')) {
+      el.classList.add('unlocked');
+      if (badge.color === 'blue')  el.classList.add('blue-badge');
+      if (badge.color === 'green') el.classList.add('green-badge');
+      showToast('🏅 BADGE: ' + badge.name);
+    }
+  });
+}</div>
+        <div class="logic-explain">
+          <strong>Why declarative badge definitions?</strong> Storing badge definitions as a data array (rather than hard-coded if/else chains) makes the system scalable — adding a new badge requires only one new object in the array, with zero changes to the <code>checkBadgeUnlocks</code> logic. The DOM element lookup by <code>id</code> and <code>classList.contains('unlocked')</code> guard ensures the unlock notification fires only once, not on every render call. The CSS class additions trigger the animated glow effect defined in the stylesheet via <code>@keyframes badgePulse</code>.
+        </div>
+      </div>
+
+      <div class="logic-block blue">
+        <div class="logic-title">5. LocalStorage Persistence — Serialize & Deserialize State</div>
+        <div class="logic-code">const STORAGE_KEY_STATE = 'courtiq_playerState';
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(players));
+  // Also save lift log per player index
+  players.forEach(function(_, index) {
+    localStorage.setItem(
+      'courtiq_lifts_' + index,
+      JSON.stringify(liftLogs[index])
+    );
+  });
+}
+
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY_STATE);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    parsed.forEach(function(data, i) {
+      // Merge parsed data back into the players array
+      Object.assign(players[i], data);
+    });
+  }
+  players.forEach(function(_, index) {
+    const logs = localStorage.getItem('courtiq_lifts_' + index);
+    liftLogs[index] = logs ? JSON.parse(logs) : [];
+  });
+}</div>
+        <div class="logic-explain">
+          <strong>Why Object.assign for merging?</strong> Rather than replacing the players array entirely, we merge parsed data onto existing objects. This is defensive programming: if a user's localStorage contains data from an older version missing a new property, the default value from the initial object definition is preserved as the fallback. Namespaced keys (<code>courtiq_</code> prefix) prevent collisions with other apps sharing the same browser's localStorage. Separate keys for lift logs vs. player state allow each to be updated independently, reducing write volume.
+        </div>
+      </div>
+
+    </div><!-- end plan-card logic -->
+
+    <footer>
+      <p>CourtIQ Project Docs — <span>School Final Project</span> — Frontend Stack: HTML5 · CSS3 · Vanilla JS · Chart.js</p>
+    </footer>
+
+  </div><!-- end #page-planning -->
+
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+    /* ============================================================
+       1. CENTRAL STATE — player data array
+    ============================================================ */
+    const players = [
+      {
+        name: "Stephen Curry",
+        pos: "PG · Golden State Warriors · Jersey #30",
+        avatar: "🎯",
+        level: 1,
+        xp: 0,
+        xpNeeded: 100,
+        shooting: 72,
+        defense: 65,
+        stamina: 70
+      },
+      {
+        name: "LeBron James",
+        pos: "SF/PF · Los Angeles Lakers · Jersey #23",
+        avatar: "👑",
+        level: 1,
+        xp: 0,
+        xpNeeded: 100,
+        shooting: 68,
+        defense: 78,
+        stamina: 80
+      },
+      {
+        name: "Giannis Antetokounmpo",
+        pos: "PF/C · Milwaukee Bucks · Jersey #34",
+        avatar: "🦌",
+        level: 1,
+        xp: 0,
+        xpNeeded: 100,
+        shooting: 60,
+        defense: 82,
+        stamina: 88
+      }
+    ];
+
+    // Per-player lift history arrays (index matches players array)
+    const liftLogs = [[], [], []];
+
+    // Currently selected player index
+    let currentPlayerIndex = 0;
+
+    // Chart.js instances — initialized on first dashboard view
+    let lineChartInstance = null;
+    let radarChartInstance = null;
+    let chartsInitialized = false;
+
+    /* ============================================================
+       2. BADGE DEFINITIONS — declarative, data-driven
+    ============================================================ */
+    const BADGE_DEFINITIONS = [
+      { id: 'deadeye',    name: 'Deadeye Shooter',   icon: '🎯', req: 'Shooting ≥ 90', statKey: 'shooting', threshold: 90, color: 'orange' },
+      { id: 'microwave',  name: 'Microwave Scorer',  icon: '🔥', req: 'Shooting ≥ 80', statKey: 'shooting', threshold: 80, color: 'orange' },
+      { id: 'clutch',     name: 'Clutch Performer',  icon: '⏱️',  req: 'Shooting ≥ 70', statKey: 'shooting', threshold: 70, color: 'orange' },
+      { id: 'lockdown',   name: 'Lockdown Defender', icon: '🛡️', req: 'Defense ≥ 90',  statKey: 'defense',  threshold: 90, color: 'blue'   },
+      { id: 'perimeter',  name: 'Perimeter Stopper', icon: '🔒', req: 'Defense ≥ 80',  statKey: 'defense',  threshold: 80, color: 'blue'   },
+      { id: 'help',       name: 'Help Defender',     icon: '🧱', req: 'Defense ≥ 70',  statKey: 'defense',  threshold: 70, color: 'blue'   },
+      { id: 'ironman',    name: 'Iron Man',           icon: '⚡', req: 'Stamina ≥ 90',  statKey: 'stamina',  threshold: 90, color: 'green'  },
+      { id: 'marathon',   name: 'Marathon Runner',   icon: '🏃', req: 'Stamina ≥ 80',  statKey: 'stamina',  threshold: 80, color: 'green'  },
+      { id: 'conditioned',name: 'Well Conditioned',  icon: '💪', req: 'Stamina ≥ 70',  statKey: 'stamina',  threshold: 70, color: 'green'  },
+      { id: 'mvp',        name: 'MVP Caliber',       icon: '🏆', req: 'All stats ≥ 85', statKey: '_all',     threshold: 85, color: 'orange' },
+      { id: 'allstar',    name: 'All-Star',           icon: '⭐', req: 'Level ≥ 3',     statKey: '_level',   threshold: 3,  color: 'orange' },
+      { id: 'legend',     name: 'Legend',             icon: '👑', req: 'Level ≥ 5',     statKey: '_level',   threshold: 5,  color: 'orange' }
+    ];
+
+    /* ============================================================
+       3. LOCALSTORAGE — SAVE & LOAD
+    ============================================================ */
+    const STORAGE_KEY_STATE = 'courtiq_playerState';
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(players));
+        players.forEach(function(player, index) {
+          localStorage.setItem(
+            'courtiq_lifts_' + index,
+            JSON.stringify(liftLogs[index])
+          );
+        });
+      } catch (err) {
+        console.warn('CourtIQ: localStorage save failed.', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const savedPlayers = localStorage.getItem(STORAGE_KEY_STATE);
+        if (savedPlayers) {
+          const parsed = JSON.parse(savedPlayers);
+          parsed.forEach(function(data, i) {
+            if (players[i]) {
+              Object.assign(players[i], data);
+            }
+          });
+        }
+        players.forEach(function(player, index) {
+          const savedLog = localStorage.getItem('courtiq_lifts_' + index);
+          liftLogs[index] = savedLog ? JSON.parse(savedLog) : [];
+        });
+      } catch (err) {
+        console.warn('CourtIQ: localStorage load failed.', err);
+      }
+    }
+
+    /* ============================================================
+       4. ROUTER — page navigation
+    ============================================================ */
+    function navigateTo(pageName) {
+      // Hide all pages
+      const allPages = document.querySelectorAll('.page');
+      allPages.forEach(function(pageEl) {
+        pageEl.classList.remove('active');
+      });
+
+      // Show target page
+      const target = document.getElementById('page-' + pageName);
+      if (target) {
+        target.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Update nav link active state
+      setActiveNav(pageName);
+
+      // Initialize charts on first dashboard visit
+      if (pageName === 'dashboard' && !chartsInitialized) {
+        setTimeout(function() {
+          initCharts();
+          chartsInitialized = true;
+        }, 80);
+      }
+
+      // Re-render badge state when switching to dashboard
+      if (pageName === 'dashboard') {
+        renderPlayerUI();
+        renderBadges();
+      }
+    }
+
+    function setActiveNav(pageName) {
+      const navMap = {
+        home:      'nav-home',
+        dashboard: 'nav-dashboard',
+        planning:  'nav-planning'
+      };
+      const allNavLinks = document.querySelectorAll('.nav-link');
+      allNavLinks.forEach(function(link) {
+        link.classList.remove('active-nav');
+      });
+      const activeLink = document.getElementById(navMap[pageName]);
+      if (activeLink) {
+        activeLink.classList.add('active-nav');
+      }
+    }
+
+    /* ============================================================
+       5. THEME TOGGLE — dark / light
+    ============================================================ */
+    function toggleTheme() {
+      const html = document.documentElement;
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', newTheme);
+      document.getElementById('themeLabel').textContent = newTheme.toUpperCase();
+      // Redraw charts with new colors if they exist
+      if (chartsInitialized) {
+        updateLineChart();
+        updateRadarChart();
+      }
+    }
+
+    /* ============================================================
+       6. PLAYER SELECTION
+    ============================================================ */
+    function selectPlayer(index) {
+      currentPlayerIndex = index;
+
+      // Update button selected states
+      for (let i = 0; i < players.length; i++) {
+        const btn = document.getElementById('playerBtn' + i);
+        if (btn) {
+          btn.classList.toggle('selected', i === index);
+        }
+      }
+
+      renderPlayerUI();
+      renderBadges();
+      renderLiftLog();
+      updateLineChart();
+      updateRadarChart();
+    }
+
+    /* ============================================================
+       7. RENDER PLAYER UI — profile bar + stats
+    ============================================================ */
+    function renderPlayerUI() {
+      const p = players[currentPlayerIndex];
+
+      // Profile bar
+      document.getElementById('profileAvatar').textContent = p.avatar;
+      document.getElementById('profileName').textContent   = p.name;
+      document.getElementById('profileMeta').textContent   = p.pos;
+      document.getElementById('profileLevel').textContent  = p.level;
+
+      // XP bar
+      const xpPercent = Math.min(100, Math.round((p.xp / p.xpNeeded) * 100));
+      document.getElementById('xpBarFill').style.width = xpPercent + '%';
+      document.getElementById('xpLabel').textContent   = p.xp + ' / ' + p.xpNeeded;
+
+      // Stat bars
+      setStatDisplay('Shooting', p.shooting);
+      setStatDisplay('Defense',  p.defense);
+      setStatDisplay('Stamina',  p.stamina);
+    }
+
+    function setStatDisplay(statName, value) {
+      const lower = statName.toLowerCase();
+      const valEl = document.getElementById('stat' + statName + 'Val');
+      const barEl = document.getElementById('stat' + statName + 'Bar');
+      if (valEl) valEl.textContent    = value;
+      if (barEl) barEl.style.width    = value + '%';
+    }
+
+    /* ============================================================
+       8. WORKOUT ACTIONS
+    ============================================================ */
+    function doWorkout(type) {
+      const p = players[currentPlayerIndex];
+      const statGain = 4;
+
+      // Apply the stat gain, capped at 99
+      if (type === 'shooting') {
+        p.shooting = Math.min(99, p.shooting + statGain);
+      } else if (type === 'defense') {
+        p.defense = Math.min(99, p.defense + statGain);
+      } else if (type === 'stamina') {
+        p.stamina = Math.min(99, p.stamina + statGain);
+      }
+
+      addXP(12);
+      saveState();
+      renderPlayerUI();
+      checkBadgeUnlocks();
+      updateRadarChart();
+    }
+
+    /* ============================================================
+       9. XP & LEVELING
+    ============================================================ */
+    function addXP(amount) {
+      const p = players[currentPlayerIndex];
+      p.xp += amount;
+
+      // Use a while loop to handle potential multi-level gains
+      while (p.xp >= p.xpNeeded) {
+        p.xp -= p.xpNeeded;
+        p.level += 1;
+        p.xpNeeded = Math.round(p.xpNeeded * 1.25);
+        showToast('⭐ LEVEL ' + p.level + ' UNLOCKED!');
+      }
+    }
+
+    /* ============================================================
+       10. STRENGTH LOG
+    ============================================================ */
+    function epley1RM(weight, reps) {
+      // Epley Formula (1985): 1RM ≈ weight × (1 + reps / 30)
+      if (reps === 1) return weight;
+      return Math.round(weight * (1 + reps / 30));
+    }
+
+    function logLift() {
+      const weightInput = document.getElementById('weightInput');
+      const repsInput   = document.getElementById('repsInput');
+      const exerciseEl  = document.getElementById('exerciseSelect');
+      const formulaEl   = document.getElementById('formulaDisplay');
+
+      const weight   = parseFloat(weightInput.value);
+      const reps     = parseInt(repsInput.value);
+      const exercise = exerciseEl.value;
+      const exerciseLabel = exerciseEl.options[exerciseEl.selectedIndex].text;
+
+      // Validate inputs
+      if (isNaN(weight) || weight <= 0 || isNaN(reps) || reps <= 0) {
+        formulaEl.textContent = '⚠️ Please enter valid Weight and Reps values.';
+        formulaEl.style.color = 'var(--accent)';
+        return;
+      }
+
+      const oneRM  = epley1RM(weight, reps);
+      // Bonus stat points: 1 point per 100 lbs of estimated 1RM, capped at 5
+      const bonus  = Math.min(5, Math.floor(oneRM / 100));
+
+      const p = players[currentPlayerIndex];
+
+      // Lower-body exercises boost Stamina; upper-body boosts Defense
+      if (exercise === 'squat' || exercise === 'deadlift') {
+        p.stamina = Math.min(99, p.stamina + bonus);
+        showToast('💪 +' + bonus + ' STAMINA from ' + exerciseLabel + '!');
+      } else {
+        p.defense = Math.min(99, p.defense + bonus);
+        showToast('🛡️ +' + bonus + ' DEFENSE from ' + exerciseLabel + '!');
+      }
+
+      // Also grant some XP for lifting
+      addXP(8);
+
+      // Build log entry
+      const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const entry = {
+        date:     today,
+        exercise: exerciseLabel,
+        weight:   weight,
+        reps:     reps,
+        oneRM:    oneRM,
+        bonus:    bonus,
+        stat:     (exercise === 'squat' || exercise === 'deadlift') ? 'STM' : 'DEF'
+      };
+      liftLogs[currentPlayerIndex].unshift(entry); // newest first
+
+      // Update formula display
+      formulaEl.style.color = '';
+      formulaEl.innerHTML =
+        'Epley 1RM = ' + weight + ' × (1 + ' + reps + '/30) = <strong style="color:var(--accent)">' + oneRM + ' lbs</strong><br>' +
+        'Bonus: floor(' + oneRM + ' ÷ 100) = <strong style="color:var(--neon-blue)">+' + bonus + ' pts</strong> → ' +
+        ((exercise === 'squat' || exercise === 'deadlift') ? 'Stamina' : 'Defense');
+
+      // Clear inputs
+      weightInput.value = '';
+      repsInput.value   = '';
+
+      saveState();
+      renderPlayerUI();
+      renderLiftLog();
+      updateLineChart();
+      checkBadgeUnlocks();
+      updateRadarChart();
+    }
+
+    function renderLiftLog() {
+      const tbody = document.getElementById('liftLogBody');
+      if (!tbody) return;
+      const logs = liftLogs[currentPlayerIndex];
+
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1rem;">No lifts logged yet. Enter your first set above!</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = logs.slice(0, 20).map(function(entry) {
+        return '<tr>' +
+          '<td>' + entry.date + '</td>' +
+          '<td>' + entry.exercise + '</td>' +
+          '<td>' + entry.weight + ' lbs</td>' +
+          '<td>' + entry.reps + '</td>' +
+          '<td>' + entry.oneRM + ' lbs</td>' +
+          '<td>+' + entry.bonus + ' ' + entry.stat + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    // Live preview formula while user types
+    function setupLiveFormula() {
+      const weightInput = document.getElementById('weightInput');
+      const repsInput   = document.getElementById('repsInput');
+      const formulaEl   = document.getElementById('formulaDisplay');
+
+      function updatePreview() {
+        const w = parseFloat(weightInput.value);
+        const r = parseInt(repsInput.value);
+        if (!isNaN(w) && w > 0 && !isNaN(r) && r > 0) {
+          const oneRM = epley1RM(w, r);
+          const bonus = Math.min(5, Math.floor(oneRM / 100));
+          formulaEl.style.color = '';
+          formulaEl.innerHTML =
+            'Preview → Epley 1RM = ' + w + ' × (1 + ' + r + '/30) = <strong style="color:var(--accent)">' + oneRM + ' lbs</strong><br>' +
+            'Estimated bonus: <strong style="color:var(--neon-blue)">+' + bonus + ' stat pts</strong>';
+        }
+      }
+
+      if (weightInput) weightInput.addEventListener('input', updatePreview);
+      if (repsInput)   repsInput.addEventListener('input', updatePreview);
+    }
+
+    /* ============================================================
+       11. CHART.JS — Line + Radar
+    ============================================================ */
+    function getChartColors() {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        accent:    style.getPropertyValue('--accent').trim()    || '#ff6b00',
+        neonBlue:  style.getPropertyValue('--neon-blue').trim() || '#00c3ff',
+        textMuted: style.getPropertyValue('--text-muted').trim()|| '#4a5d7a',
+        gridColor: 'rgba(255,255,255,0.06)'
+      };
+    }
+
+    function initCharts() {
+      const c = getChartColors();
+
+      // ---- LINE CHART ----
+      const lineCtx = document.getElementById('lineChart');
+      if (lineCtx) {
+        lineChartInstance = new Chart(lineCtx.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: [],
+            datasets: [{
+              label: 'Estimated 1RM (lbs)',
+              data: [],
+              borderColor: c.accent,
+              backgroundColor: 'rgba(255,107,0,0.12)',
+              pointBackgroundColor: c.accent,
+              pointBorderColor: '#fff',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(10,16,32,0.92)',
+                borderColor: c.accent,
+                borderWidth: 1,
+                titleColor: '#fff',
+                bodyColor: c.accent,
+                padding: 10
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: c.textMuted, font: { size: 11 } },
+                grid:  { color: c.gridColor }
+              },
+              y: {
+                ticks: { color: c.textMuted, font: { size: 11 } },
+                grid:  { color: c.gridColor },
+                beginAtZero: false
+              }
+            }
+          }
+        });
+      }
+
+      // ---- RADAR CHART ----
+      const radarCtx = document.getElementById('radarChart');
+      if (radarCtx) {
+        radarChartInstance = new Chart(radarCtx.getContext('2d'), {
+          type: 'radar',
+          data: {
+            labels: ['Shooting', 'Defense', 'Stamina', 'Level×10', 'XP×0.5'],
+            datasets: [{
+              label: 'Player Attributes',
+              data: [0, 0, 0, 0, 0],
+              borderColor: c.neonBlue,
+              backgroundColor: 'rgba(0,195,255,0.12)',
+              pointBackgroundColor: c.neonBlue,
+              pointBorderColor: '#fff',
+              pointRadius: 4,
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(10,16,32,0.92)',
+                borderColor: c.neonBlue,
+                borderWidth: 1,
+                titleColor: '#fff',
+                bodyColor: c.neonBlue
+              }
+            },
+            scales: {
+              r: {
+                min: 0,
+                max: 99,
+                ticks: {
+                  color: c.textMuted,
+                  backdropColor: 'transparent',
+                  font: { size: 10 },
+                  stepSize: 20
+                },
+                grid:        { color: 'rgba(255,255,255,0.07)' },
+                pointLabels: { color: c.textMuted, font: { size: 11 } },
+                angleLines:  { color: 'rgba(255,255,255,0.06)' }
+              }
+            }
+          }
+        });
+      }
+
+      updateLineChart();
+      updateRadarChart();
+    }
+
+    function updateLineChart() {
+      if (!lineChartInstance) return;
+      const logs = liftLogs[currentPlayerIndex];
+      const c    = getChartColors();
+
+      if (logs.length === 0) {
+        lineChartInstance.data.labels   = ['No data yet'];
+        lineChartInstance.data.datasets[0].data = [0];
+      } else {
+        // Reverse to show oldest → newest (logs are stored newest first)
+        const reversed = logs.slice().reverse();
+        lineChartInstance.data.labels   = reversed.map(function(e) { return e.date + ' (' + e.exercise.split(' ')[0] + ')'; });
+        lineChartInstance.data.datasets[0].data = reversed.map(function(e) { return e.oneRM; });
+      }
+
+      lineChartInstance.data.datasets[0].borderColor      = c.accent;
+      lineChartInstance.data.datasets[0].backgroundColor  = 'rgba(255,107,0,0.12)';
+      lineChartInstance.data.datasets[0].pointBackgroundColor = c.accent;
+      lineChartInstance.update();
+    }
+
+    function updateRadarChart() {
+      if (!radarChartInstance) return;
+      const p = players[currentPlayerIndex];
+      const c = getChartColors();
+
+      radarChartInstance.data.datasets[0].data = [
+        p.shooting,
+        p.defense,
+        p.stamina,
+        Math.min(99, p.level * 10),
+        Math.min(99, Math.round(p.xp * 0.5))
+      ];
+      radarChartInstance.data.datasets[0].borderColor     = c.neonBlue;
+      radarChartInstance.data.datasets[0].backgroundColor = 'rgba(0,195,255,0.12)';
+      radarChartInstance.data.datasets[0].pointBackgroundColor = c.neonBlue;
+      radarChartInstance.update();
+    }
+
+    /* ============================================================
+       12. BADGE RENDERING & UNLOCK CHECKING
+    ============================================================ */
+    function renderBadges() {
+      const grid = document.getElementById('badgeGrid');
+      if (!grid) return;
+
+      const p = players[currentPlayerIndex];
+
+      grid.innerHTML = BADGE_DEFINITIONS.map(function(badge) {
+        const isUnlocked = checkBadgeCondition(badge, p);
+        let colorClass = '';
+        if (isUnlocked) {
+          if (badge.color === 'blue')  colorClass = 'blue-badge';
+          if (badge.color === 'green') colorClass = 'green-badge';
+        }
+        return '<div class="badge-item ' + (isUnlocked ? 'unlocked ' + colorClass : '') + '" id="badge-' + badge.id + '">' +
+          '<span class="badge-icon">' + badge.icon + '</span>' +
+          '<div class="badge-name">' + badge.name + '</div>' +
+          '<div class="badge-req">' + badge.req + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function checkBadgeCondition(badge, player) {
+      if (badge.statKey === '_all') {
+        return player.shooting >= badge.threshold &&
+               player.defense  >= badge.threshold &&
+               player.stamina  >= badge.threshold;
+      }
+      if (badge.statKey === '_level') {
+        return player.level >= badge.threshold;
+      }
+      return player[badge.statKey] >= badge.threshold;
+    }
+
+    function checkBadgeUnlocks() {
+      const p = players[currentPlayerIndex];
+
+      BADGE_DEFINITIONS.forEach(function(badge) {
+        const el      = document.getElementById('badge-' + badge.id);
+        const earned  = checkBadgeCondition(badge, p);
+        if (el && earned && !el.classList.contains('unlocked')) {
+          el.classList.add('unlocked');
+          if (badge.color === 'blue')  el.classList.add('blue-badge');
+          if (badge.color === 'green') el.classList.add('green-badge');
+          showToast('🏅 BADGE UNLOCKED: ' + badge.name + '!');
+        }
+      });
+    }
+
+    /* ============================================================
+       13. TOAST NOTIFICATION
+    ============================================================ */
+    let toastTimeout = null;
+
+    function showToast(message) {
+      const toast   = document.getElementById('levelupToast');
+      const msgEl   = document.getElementById('toastMessage');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      toast.classList.add('show');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 3200);
+    }
+
+    /* ============================================================
+       14. INITIALIZATION
+    ============================================================ */
+    function init() {
+      loadState();
+      setupLiveFormula();
+
+      // Set initial player selection visual
+      selectPlayer(0);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+
+</body>
+</html>
